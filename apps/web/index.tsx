@@ -54,7 +54,7 @@ function Room(){
       <header><button className="mobile" onClick={()=>show(true)} aria-label="Menu"><Menu/></button>
       <button className="desktop" aria-label="Toggle sidebar" onClick={()=>collapse(!compact)}><PanelLeft size={18}/></button>
       <span>{t.name}</span><ChevronRight size={14}/><strong>{pages[page]}</strong>
-      <span className={'online '+(online?'':'offline')}><i/>{online?'Connected':'Reconnecting'}</span></header>
+      <span className={'online '+(online?'':'offline')}><i/>{session.demo?'Demo · ':'Testnet · '}{online?'Connected':'Reconnecting'}</span></header>
       <div className="body">
         <div className="heading"><h1>{pages[page]}</h1>
         {page!==3&&<button className="primary" onClick={()=>open({kind:page===2?'submit':'new'})}><Plus size={17}/>{page===2?'Submit proof':'New campaign'}</button>}</div>

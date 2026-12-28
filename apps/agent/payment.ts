@@ -2,6 +2,8 @@ import {z} from 'zod'
 import type {RequestHandler} from 'express'
 import type {Job} from '../../shared/model.ts'
 import {network,asset,units} from '../../shared/money.ts'
+import {beforeSignature} from './worker.ts'
+import type {Call} from './mcp.ts'
 import type {Pay} from './adapters.ts'
 
 export const execute='/api/settlements/execute'
@@ -20,7 +22,7 @@ export function verifyOffer(j:Job,r:unknown){
 }
 export const encode=(data:unknown)=>Buffer.from(JSON.stringify(data)).toString('base64')
 export const decode=(s:string)=>JSON.parse(Buffer.from(s,'base64').toString())
-export function payer(origin:string,token:string,protocol:Protocol,send=fetch):Pay{
+export function payer(origin:string,token:string,protocol:Protocol,call:Call,send=fetch):Pay{
   return async j=>{
     const post=(headers:Record<string,string>={})=>send(origin+execute,{
       method:'POST',redirect:'error',signal:AbortSignal.timeout(90000),
@@ -30,6 +32,7 @@ export function payer(origin:string,token:string,protocol:Protocol,send=fetch):P
     const challenge=await post()
     if(challenge.status!==402)throw Error('Expected a payment challenge')
     verifyOffer(j,decode(challenge.headers.get('PAYMENT-REQUIRED')||''))
+    await beforeSignature(call,j)
     const signed=await protocol.sign(j,challenge)
     const response=await post(signed)
     const receipt=response.headers.get('PAYMENT-RESPONSE')

@@ -18,7 +18,7 @@ const store=new Store(path,seed(demo).filter(t=>demo||tenants[t.id]))
 const token=randomBytes(32).toString('hex')
 const protocol=live?await stellarProtocol(live):simulation()
 const mcp=await connect(guardrail(store,live))
-const drain=worker(store,mcp.call,payer(origin,token,protocol))
+const drain=worker(store,mcp.call,payer(origin,token,protocol,mcp.call))
 const app=api(store,mcp.call,protocol,token,drain,live)
 app.listen(port,'127.0.0.1',()=>{
   recover(store)

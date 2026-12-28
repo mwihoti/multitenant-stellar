@@ -10,7 +10,7 @@ import {worker} from '../apps/agent/worker.ts'
 import {payer,decode} from '../apps/agent/payment.ts'
 import {transport} from './http.ts'
 
-async function fixture(t:TestContext){
+async function fixture(t:TestContext,latePause=false){
   const store=new Store(':memory:',seed(true))
   const mcp=await connect(guardrail(store))
   t.after(async()=>{await mcp.close();store.db.close()})
@@ -21,12 +21,14 @@ async function fixture(t:TestContext){
   let active=Promise.resolve()
   const app=api(store,mcp.call,protocol,'internal',()=>active=drain())
   const send=transport(app)
-  const pay=payer('http://localhost','internal',protocol,async(input,init)=>{
+  const call=async(name:string,args:Record<string,unknown>)=>{trace.push(name);return mcp.call(name,args)}
+  const pay=payer('http://localhost','internal',protocol,call,async(input,init)=>{
     const r=await send(input,init)
+    if(latePause)store.change('retail',s=>{s.campaigns[0].paused=true})
     trace.push(String(r.status))
     return r
   })
-  const drain=worker(store,async(name,args)=>{trace.push(name);return mcp.call(name,args)},pay)
+  const drain=worker(store,call,pay)
   const post=(path:string,body:unknown,tenant='retail')=>send(path,{method:'POST',
     headers:{'content-type':'application/json','x-workspace':tenant},body:JSON.stringify(body)})
   const approve=async(proofId='proof-0',approvalId='approval-1')=>{
@@ -41,7 +43,7 @@ async function fixture(t:TestContext){
 test('approval → MCP → challenge → one signature → saved receipt',async t=>{
   const {store,approve,trace}=await fixture(t)
   const e=await approve()
-  assert.deepEqual(trace,['policy','settle_reward','402','sign','200'])
+  assert.deepEqual(trace,['policy','settle_reward','402','read','sign','200'])
   assert.equal(e.status,'SETTLED')
   assert.equal(decode(e.receipt!).transaction,e.txHash)
   assert.ok(e.latencyMs!>=0)
@@ -98,4 +100,10 @@ for(const rail of ['voucher','offramp'] as const)test(rail+' returns a stub refe
   })
   assert.match((await approve()).externalRef!,new RegExp(rail+'-stub'))
   assert.deepEqual(trace,['policy','settle_reward'])
+})
+
+test('pause between challenge and payment stops the signer',async t=>{
+  const {approve,trace}=await fixture(t,true)
+  assert.equal((await approve()).status,'POLICY_BLOCKED')
+  assert.deepEqual(trace,['policy','settle_reward','402','read'])
 })

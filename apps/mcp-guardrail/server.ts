@@ -42,16 +42,17 @@ export function guardrail(store:Store,live?:Config){
     const j=pending(store.read(tenant),approvalId)
     const remote=chain(tenant,j.campaign.contractId)
     const c=remote?{...j.campaign,...await remote.read()}:j.campaign
+    if(remote) store.change(tenant,t=>Object.assign(campaign(t,c.id),c))
     const code=check(c,j.proof)||(remote?await remote.evaluate(j,false):0)
     return reply({code,campaign:c})
   })
   server.registerTool('settle_reward',{inputSchema:request},async({tenant,approvalId})=>{
     const j=pending(store.read(tenant),approvalId)
     const remote=chain(tenant,j.campaign.contractId)
-    if(remote){
-      if(check({...j.campaign,...await remote.read()},j.proof))throw Error('Policy changed')
-      await remote.evaluate(j,true)
-    }
+    const before=remote?{...j.campaign,...await remote.read()}:j.campaign
+    const code=check(before,j.proof)
+    if(code)return reply({code})
+    if(remote)await remote.evaluate(j,true)
     const state=await remote?.read()
     store.change(tenant,t=>{
       const current=pending(t,approvalId)
@@ -59,7 +60,7 @@ export function guardrail(store:Store,live?:Config){
       else reserve(current.campaign,current.proof)
       current.event.status='RESERVED'
     })
-    return reply(true)
+    return reply({code:0})
   })
   return server
 }

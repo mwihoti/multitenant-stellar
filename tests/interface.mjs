@@ -17,7 +17,7 @@ const mcp=await connect(guardrail(store))
 const protocol=simulation()
 const app=api(store,mcp.call,protocol,'ui-test',()=>drain())
 const send=transport(app)
-const drain=worker(store,mcp.call,payer('http://localhost','ui-test',protocol,send))
+const drain=worker(store,mcp.call,payer('http://localhost','ui-test',protocol,mcp.call,send))
 const {window}=new JSDOM(readFileSync('dist/index.html','utf8'),{runScripts:'outside-only',url:'http://localhost'})
 const {document}=window
 window.HTMLDialogElement.prototype.showModal=function(){this.open=true}

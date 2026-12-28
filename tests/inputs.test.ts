@@ -20,3 +20,9 @@ test('Round trip USDC across the supported integer range', () => {
   }
   assert.throws(() => usdc(1000000000000000))
 })
+
+test('Reject fractional or unsafe atomic units during serialization', () => {
+  for (const n of [1.25, -1, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => usdc(n), /Invalid amount/)
+  }
+})

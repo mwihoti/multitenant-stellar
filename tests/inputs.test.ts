@@ -31,3 +31,11 @@ test('Default omitted payout rails to Stellar while rejecting unknown rails', ()
   assert.equal(proofInput.parse({ ...proof, rail: undefined }).rail, 'stellar')
   assert.equal(proofInput.safeParse({ ...proof, rail: 'unknown' }).success, false)
 })
+
+test('Trim evidence and enforce meaningful proof length', () => {
+  const evidence = '  order #004  '
+  assert.equal(proofInput.parse({ ...proof, evidence }).evidence, 'order #004')
+  for (const bad of ['     ', '  xy  ', 'x'.repeat(501)]) {
+    assert.equal(proofInput.safeParse({ ...proof, evidence: bad }).success, false)
+  }
+})

@@ -10,7 +10,7 @@
     "start": "node --env-file-if-exists=.env apps/api/main.ts",
     "build:web": "esbuild apps/web/index.tsx --bundle --minify --outdir=dist && cp apps/web/index.html dist/",
     "build": "tsc --noEmit && npm run build:web",
-    "test": "node --test tests/*.test.ts",
+    "test": "node --test --test-isolation=none tests/*.test.ts",
     "mcp": "node --env-file-if-exists=.env apps/mcp-guardrail/main.ts",
     "install:testnet": "npm install --prefix apps/agent/stellar"
   },

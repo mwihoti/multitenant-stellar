@@ -51,7 +51,7 @@ test('approval → MCP → challenge → one signature → saved receipt',async 
 })
 
 for(const [field,value,reason] of [
-  ['today','195',/Daily cap/],['allowlist',[],/Recipient/],['paused',true,/paused/],
+  ['today','195',/Daily cap/],['allowlist',[['G'+'B'.repeat(55),'stellar']],/Recipient/],['paused',true,/paused/],
   ['perTxCap','10',/per-payment/],['spent','1999',/exhausted/]
 ] as const)test('no signature on '+field+' denial',async t=>{
   const {store,approve,trace}=await fixture(t)
@@ -72,4 +72,30 @@ test('decision conflicts, tenant boundaries and worker credentials',async t=>{
   assert.equal((await send('/api/state')).status,401)
   assert.equal(store.read('creator').events.length,5)
   assert.equal(store.ids().length,3)
+})
+
+test('new UTC day resets only the daily counter',async t=>{
+  const {store,approve}=await fixture(t)
+  store.change('retail',s=>{s.campaigns[0].day--;s.campaigns[0].today='200'})
+  assert.equal((await approve()).status,'SETTLED')
+  const c=store.read('retail').campaigns[0]
+  assert.equal(c.today,'15.0000000')
+  assert.equal(c.spent,'390.0000000')
+})
+
+test('MCP outage blocks signing',async t=>{
+  const {mcp,trace,approve}=await fixture(t)
+  await mcp.close()
+  assert.equal((await approve()).status,'POLICY_BLOCKED')
+  assert.deepEqual(trace,['policy'])
+})
+
+for(const rail of ['voucher','offramp'] as const)test(rail+' returns a stub reference without signing',async t=>{
+  const {store,trace,approve}=await fixture(t)
+  store.change('retail',s=>{
+    s.proofs[0].rail=rail
+    s.campaigns[0].allowlist.push([s.proofs[0].recipient,rail])
+  })
+  assert.match((await approve()).externalRef!,new RegExp(rail+'-stub'))
+  assert.deepEqual(trace,['policy','settle_reward'])
 })

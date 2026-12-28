@@ -39,3 +39,8 @@ test('Trim evidence and enforce meaningful proof length', () => {
     assert.equal(proofInput.safeParse({ ...proof, evidence: bad }).success, false)
   }
 })
+
+test('Exclude client supplied identifiers and accounting fields from new proofs', () => {
+  const parsed = proofInput.parse({ ...proof, status: 'SETTLED', spent: '100', tenant: 'events' })
+  for (const key of ['id', 'created', 'tenant', 'status', 'spent']) assert.ok(!(key in parsed))
+})

@@ -4,7 +4,7 @@ export const network = 'stellar:testnet'
 export const asset = 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA'
 export const rail = z.enum(['stellar', 'offramp', 'voucher'])
 export type Rail = z.infer<typeof rail>
-export const decimal = z.string().regex(/^(0|[1-9]\d{0,7})(\.\d{1,7})?$/)
+export const decimal = z.string().regex(/^(0|[1-9]\d{0,7})(\.\d{1,7})?$/, { abort: true })
 export const positive = decimal.refine((v) => units(v) > 0, 'Enter a positive USDC amount')
 
 export function units(value: string) {

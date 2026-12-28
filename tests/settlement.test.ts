@@ -1,0 +1,75 @@
+import {test,type TestContext} from 'node:test'
+import assert from 'node:assert/strict'
+import {api} from '../apps/api/app.ts'
+import {Store} from '../apps/api/store.ts'
+import {seed} from '../apps/api/seed.ts'
+import {simulation} from '../apps/api/demo.ts'
+import {guardrail} from '../apps/mcp-guardrail/server.ts'
+import {connect} from '../apps/agent/mcp.ts'
+import {worker} from '../apps/agent/worker.ts'
+import {payer,decode} from '../apps/agent/payment.ts'
+import {transport} from './http.ts'
+
+async function fixture(t:TestContext){
+  const store=new Store(':memory:',seed(true))
+  const mcp=await connect(guardrail(store))
+  t.after(async()=>{await mcp.close();store.db.close()})
+  const trace:string[]=[]
+  const protocol=simulation()
+  const sign=protocol.sign
+  protocol.sign=(j,res)=>{trace.push('sign');return sign(j,res)}
+  let active=Promise.resolve()
+  const app=api(store,mcp.call,protocol,'internal',()=>active=drain())
+  const send=transport(app)
+  const pay=payer('http://localhost','internal',protocol,async(input,init)=>{
+    const r=await send(input,init)
+    trace.push(String(r.status))
+    return r
+  })
+  const drain=worker(store,async(name,args)=>{trace.push(name);return mcp.call(name,args)},pay)
+  const post=(path:string,body:unknown,tenant='retail')=>send(path,{method:'POST',
+    headers:{'content-type':'application/json','x-workspace':tenant},body:JSON.stringify(body)})
+  const approve=async(proofId='proof-0',approvalId='approval-1')=>{
+    const response=await post('/api/approvals',{proofId,approvalId,decision:'approve'})
+    assert.equal(response.status,200)
+    await active
+    return store.read('retail').events.find(e=>e.approvalId===approvalId)!
+  }
+  return {store,approve,post,trace,send,mcp}
+}
+
+test('approval → MCP → challenge → one signature → saved receipt',async t=>{
+  const {store,approve,trace}=await fixture(t)
+  const e=await approve()
+  assert.deepEqual(trace,['policy','settle_reward','402','sign','200'])
+  assert.equal(e.status,'SETTLED')
+  assert.equal(decode(e.receipt!).transaction,e.txHash)
+  assert.ok(e.latencyMs!>=0)
+  assert.equal(store.read('retail').campaigns[0].today,'40.0000000')
+  assert.equal((await approve()).txHash,e.txHash)
+  assert.equal(trace.filter(x=>x==='sign').length,1)
+})
+
+for(const [field,value,reason] of [
+  ['today','195',/Daily cap/],['allowlist',[],/Recipient/],['paused',true,/paused/],
+  ['perTxCap','10',/per-payment/],['spent','1999',/exhausted/]
+] as const)test('no signature on '+field+' denial',async t=>{
+  const {store,approve,trace}=await fixture(t)
+  store.change('retail',s=>Object.assign(s.campaigns[0],{[field]:value}))
+  const e=await approve()
+  assert.equal(e.status,'POLICY_BLOCKED')
+  assert.match(e.reason!,reason)
+  assert.deepEqual(trace,['policy'])
+})
+
+test('decision conflicts, tenant boundaries and worker credentials',async t=>{
+  const {store,approve,post,send}=await fixture(t)
+  await approve()
+  const body={decision:'approve',proofId:'proof-0',approvalId:'approval-1'}
+  for(const delta of [{proofId:'proof-1'},{approvalId:'different'}])
+    assert.equal((await post('/api/approvals',{...body,...delta})).status,409)
+  assert.equal((await post('/api/settlements/execute',body)).status,401)
+  assert.equal((await send('/api/state')).status,401)
+  assert.equal(store.read('creator').events.length,5)
+  assert.equal(store.ids().length,3)
+})

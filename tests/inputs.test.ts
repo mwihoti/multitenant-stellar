@@ -13,3 +13,10 @@ test('Reject ambiguous decimal notation on proof submission', () => {
     assert.equal(proofInput.safeParse({ ...proof, amountUsdc }).success, false)
   }
 })
+
+test('Round trip USDC across the supported integer range', () => {
+  for (const n of [0, 1, 9999999, 10000000, 123456789012345, 999999999999999]) {
+    assert.equal(units(usdc(n)), n)
+  }
+  assert.throws(() => usdc(1000000000000000))
+})

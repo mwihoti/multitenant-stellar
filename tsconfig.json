@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target":"ES2024","module":"NodeNext","strict":true,"noEmit":true,
+    "allowImportingTsExtensions":true,"verbatimModuleSyntax":true,
+    "skipLibCheck":true,"jsx":"react-jsx","erasableSyntaxOnly":true
+  },
+  "include":["apps","shared","tests"]
+}

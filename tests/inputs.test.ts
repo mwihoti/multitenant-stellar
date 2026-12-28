@@ -44,3 +44,10 @@ test('Exclude client supplied identifiers and accounting fields from new proofs'
   const parsed = proofInput.parse({ ...proof, status: 'SETTLED', spent: '100', tenant: 'events' })
   for (const key of ['id', 'created', 'tenant', 'status', 'spent']) assert.ok(!(key in parsed))
 })
+
+test('Enforce ordered reward daily and total limits', () => {
+  const caps = { ...campaign, budget: '1', dailyCap: '1', perTxCap: '1' }
+  assert.ok(campaignInput.safeParse(caps).success)
+  assert.equal(campaignInput.safeParse({ ...caps, budget: '0.9999999' }).success, false)
+  assert.equal(campaignInput.safeParse({ ...caps, perTxCap: '1.0000001' }).success, false)
+})

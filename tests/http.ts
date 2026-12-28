@@ -30,6 +30,7 @@ export function transport(app:Express):typeof fetch {
       socket.destroy()
     })
     req.push(Buffer.from(body))
+    req.complete=true
     req.push(null)
     app(req,res)
   })

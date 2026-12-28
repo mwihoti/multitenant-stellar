@@ -66,7 +66,7 @@ function Room(){
         {(page===0||page===3)&&<Ledger t={t} open={open} full={page===3} more={()=>go(3)}/>}
       </div>
     </main>
-    {modal&&<Dialog modal={modal} t={t} demo={session.demo} mutate={mutate} close={msg=>{open(undefined);if(msg)notify(msg)}}/>}
+    {modal&&<Dialog key={modal.kind} modal={modal} t={t} demo={session.demo} mutate={mutate} close={msg=>{open(undefined);if(msg)notify(msg)}}/>}
     {toast&&<div className="toast" role="status">{toast}</div>}
   </div>
 }

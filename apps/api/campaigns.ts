@@ -11,10 +11,9 @@ export function campaigns(app:Express,store:Store,call:Call,live?:Config){
   app.get('/api/campaigns',(_,res)=>{res.json(store.read(res.locals.tenant).campaigns.filter(c=>!c.archived))})
   app.post('/api/campaigns',async(req,res)=>{
     const tenant=res.locals.tenant
-    const input=campaignInput.parse(req.body)
-    const c:Campaign={...input,id:crypto.randomUUID(),spent:'0',today:'0',day:day(),paused:false}
-    if(live)Object.assign(c,await new Stellar(live[tenant],input.contractId).read())
-    else delete c.contractId
+    const input=live?{name:name.parse(req.body.name),contractId:id.parse(req.body.contractId),...await new Stellar(live[tenant],req.body.contractId).read()}:campaignInput.parse(req.body)
+    const c:Campaign={spent:'0',today:'0',day:day(),paused:false,...input,id:crypto.randomUUID()}
+    if(!live)delete c.contractId
     store.change(tenant,t=>{
       if(c.contractId&&t.campaigns.some(other=>other.contractId===c.contractId))throw new Problem('Contract already registered',409)
       t.campaigns.unshift(c)

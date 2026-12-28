@@ -6,7 +6,7 @@ import {day,rail,units,usdc} from '../../shared/money.ts'
 import {wallet,type Job} from '../../shared/model.ts'
 import type {Settings} from '../api/config.ts'
 
-const integer=z.union([z.string().regex(/^\d+$/),z.number()]).pipe(z.coerce.number().int().nonnegative())
+const integer=z.union([z.string().regex(/^\d+$/),z.number()]).transform(Number).pipe(z.number().int().nonnegative())
 const snapshot=z.object({
   total_budget:integer,spent_total:integer,per_tx_cap:integer,daily_cap:integer,spent_today:integer,
   last_reset_day:integer,paused:z.boolean(),allowlist:z.array(z.tuple([wallet,rail]))

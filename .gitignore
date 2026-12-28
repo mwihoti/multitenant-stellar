@@ -1,0 +1,11 @@
+node_modules/
+dist/
+target/
+.env
+.env.*
+!.env.example
+*.sqlite*
+.codex/*
+!.codex/config.toml
+.stellar/
+*.log

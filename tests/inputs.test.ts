@@ -26,3 +26,8 @@ test('Reject fractional or unsafe atomic units during serialization', () => {
     assert.throws(() => usdc(n), /Invalid amount/)
   }
 })
+
+test('Default omitted payout rails to Stellar while rejecting unknown rails', () => {
+  assert.equal(proofInput.parse({ ...proof, rail: undefined }).rail, 'stellar')
+  assert.equal(proofInput.safeParse({ ...proof, rail: 'unknown' }).success, false)
+})

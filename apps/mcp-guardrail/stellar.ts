@@ -35,7 +35,7 @@ export class Stellar {
       paused:s.paused,allowlist:s.allowlist}
   }
   async admin(method:'pause'|'fund',value:string){
-    const args=method==='fund'?['--amount',String(units(value))]:value==='true'?['--paused']:[]
+    const args=method==='fund'?['--amount',String(units(value))]:['--value',value==='true'?'1':'0']
     return z.literal(true).parse(await this.invoke(method,args,'admin'))
   }
   async evaluate(j:Job,commit:boolean){

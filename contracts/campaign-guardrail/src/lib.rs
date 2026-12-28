@@ -65,10 +65,11 @@ impl Guardrail {
         p
     }
 
-    pub fn pause(env: Env, paused: bool) -> bool {
+    pub fn pause(env: Env, value: u32) -> bool {
         let mut p = Self::read(env.clone());
         p.admin.require_auth();
-        p.paused = paused;
+        assert!(value <= 1);
+        p.paused = value == 1;
         save(&env, &p);
         true
     }
@@ -110,5 +111,46 @@ impl Guardrail {
         env.storage().persistent().set(&approval, &true);
         save(&env, &p);
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use soroban_sdk::{
+        testutils::{Address as _, Ledger},
+        vec,
+    };
+
+    #[test]
+    fn authorization_replay_and_utc_reset() {
+        let e = Env::default();
+        let admin = Address::generate(&e);
+        let agent = Address::generate(&e);
+        let wallet = Address::generate(&e);
+        let rail = Symbol::new(&e, "stellar");
+        let pairs = vec![&e, (wallet.clone(), rail.clone())];
+        let id = e.register(Guardrail, (admin, agent, 100_i128, 10_i128, 15_i128, pairs));
+        let c = GuardrailClient::new(&e, &id);
+        let first = BytesN::from_array(&e, &[1; 32]);
+        let second = BytesN::from_array(&e, &[2; 32]);
+        assert!(c.try_pause(&1).is_err());
+        assert!(c.try_settle_reward(&first, &wallet, &rail, &10).is_err());
+        e.mock_all_auths();
+        assert!(c.settle_reward(&first, &wallet, &rail, &10));
+        assert!(c.try_settle_reward(&first, &wallet, &rail, &1).is_err());
+        assert_eq!(c.policy(&wallet, &rail, &6), 4);
+        assert!(c.try_settle_reward(&second, &wallet, &rail, &6).is_err());
+        assert_eq!(c.policy(&Address::generate(&e), &rail, &1), 2);
+        assert_eq!(c.policy(&wallet, &Symbol::new(&e, "voucher"), &1), 2);
+        assert!(c.pause(&1));
+        assert_eq!(c.policy(&wallet, &rail, &1), 1);
+        assert!(c.pause(&0));
+        e.ledger().set_timestamp(e.ledger().timestamp() + 86400);
+        assert!(c.settle_reward(&second, &wallet, &rail, &10));
+        assert_eq!(c.read().spent_total, 20);
+        assert_eq!(c.read().spent_today, 10);
+        assert!(c.fund(&20));
+        assert_eq!(c.read().total_budget, 120);
     }
 }

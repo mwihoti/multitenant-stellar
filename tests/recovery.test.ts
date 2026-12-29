@@ -43,3 +43,20 @@ test('Keep untouched jobs and settled receipts stable during recovery', (t) => {
   recover(store)
   assert.deepEqual(store.read('retail').events, previous)
 })
+
+test('Reject a policy response for a different campaign before reserving', async (t) => {
+  const { store, event } = queue(t)
+  const calls: string[] = []
+  await worker(
+    store,
+    async (name) => {
+      calls.push(name)
+      return { code: 0, campaign: store.read('retail').campaigns[1] }
+    },
+    async () => {
+      throw Error('unexpected payment')
+    },
+  )()
+  assert.equal(event().status, 'POLICY_BLOCKED')
+  assert.deepEqual(calls, ['policy'])
+})

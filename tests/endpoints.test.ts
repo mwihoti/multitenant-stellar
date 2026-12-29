@@ -96,3 +96,13 @@ test('Forbid editing accumulated spend through campaign updates', async (t) => {
   assert.equal(r.status, 400)
   assert.deepEqual(db.read('retail').campaigns[0], before)
 })
+
+test('Prevent archival while paused campaigns have unresolved proofs', async (t) => {
+  const { db, request } = client(t)
+  db.change('retail', (s) => {
+    s.campaigns[0].paused = true
+  })
+  const r = await request('/api/campaigns/program-0', {}, 'DELETE')
+  assert.equal(r.status, 409)
+  assert.ok(!db.read('retail').campaigns[0].archived)
+})

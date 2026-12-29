@@ -78,3 +78,11 @@ test('Keep failed decisions out of workspace notifications', (t) => {
   assert.throws(() => db.change('retail', (s) => approve(s, { ...decision, proofId: 'missing' })))
   assert.equal(updates, 0)
 })
+
+test('Isolate identical approval IDs across workspaces', (t) => {
+  const db = fixture(t)
+  db.change('retail', (s) => approve(s, decision))
+  db.change('creator', (s) => approve(s, { ...decision, decision: 'reject' }))
+  assert.equal(db.read('retail').events[0].status, 'QUEUED')
+  assert.equal(db.read('creator').events[0].status, 'REJECTED')
+})

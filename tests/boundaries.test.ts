@@ -33,3 +33,12 @@ test('Keep the per-payment ceiling inclusive at seven decimal places', () => {
   proof.amountUsdc = usdc(units(proof.amountUsdc) + 1)
   assert.equal(check(campaign, proof), 3)
 })
+
+test('Bind each approved rail to its own wallet', () => {
+  const { campaign, proof } = reward()
+  campaign.allowlist.push([campaign.allowlist[1][0], 'voucher'])
+  proof.rail = 'voucher'
+  assert.equal(check(campaign, proof), 2)
+  campaign.allowlist.push([proof.recipient, 'voucher'])
+  assert.equal(check(campaign, proof), 0)
+})

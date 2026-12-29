@@ -62,3 +62,19 @@ test('Reject async mutations without holding a transaction open', (t) => {
   })
   assert.equal(db.read('creator').name, 'Renamed')
 })
+
+test('Deliver notifications only after the committed row is visible', (t) => {
+  const db = fixture(t)
+  const observed: string[] = []
+  db.updates.on('workspace-retail', () => observed.push(db.read('retail').events[0].approvalId))
+  db.change('retail', (s) => approve(s, decision))
+  assert.deepEqual(observed, [decision.approvalId])
+})
+
+test('Keep failed decisions out of workspace notifications', (t) => {
+  const db = fixture(t)
+  let updates = 0
+  db.updates.on('workspace-retail', () => updates++)
+  assert.throws(() => db.change('retail', (s) => approve(s, { ...decision, proofId: 'missing' })))
+  assert.equal(updates, 0)
+})

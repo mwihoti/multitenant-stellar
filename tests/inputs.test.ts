@@ -51,3 +51,14 @@ test('Enforce ordered reward daily and total limits', () => {
   assert.equal(campaignInput.safeParse({ ...caps, budget: '0.9999999' }).success, false)
   assert.equal(campaignInput.safeParse({ ...caps, perTxCap: '1.0000001' }).success, false)
 })
+
+test('Reject empty oversized and malformed wallet lists', () => {
+  for (const allowlist of [
+    [],
+    Array(101).fill(campaign.allowlist[0]),
+    [['invalid', 'stellar']],
+    [[proof.recipient, 'cash']],
+  ]) {
+    assert.equal(campaignInput.safeParse({ ...campaign, allowlist }).success, false)
+  }
+})

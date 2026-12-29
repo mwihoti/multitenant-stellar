@@ -64,3 +64,11 @@ test('Read updated limits without changing historical spend', async (t) => {
   await call('fund', { ...scope, amountUsdc: '1.2000001' })
   assert.deepEqual(await call('read', scope), { ...before, budget: '2001.2000001' })
 })
+
+test('Require an active approval before allowing MCP settlement', async (t) => {
+  const { db, call } = await setup(t)
+  const before = db.read('events')
+  await assert.rejects(call('policy', request))
+  await assert.rejects(call('settle_reward', request))
+  assert.deepEqual(db.read('events'), before)
+})

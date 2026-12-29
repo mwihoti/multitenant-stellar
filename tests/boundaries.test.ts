@@ -77,3 +77,13 @@ test('Prioritize a campaign pause over other denial reasons', () => {
   campaign.paused = false
   assert.equal(check(campaign, proof), 2)
 })
+
+test('Protect both spend counters from nonpositive rewards', () => {
+  const { campaign, proof } = reward()
+  for (const input of ['0', '0.0000000', '-1']) {
+    proof.amountUsdc = input
+    assert.throws(() => reserve(campaign, proof))
+  }
+  assert.equal(campaign.spent, '375')
+  assert.equal(campaign.today, '25')
+})

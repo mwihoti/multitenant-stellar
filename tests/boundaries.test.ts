@@ -42,3 +42,11 @@ test('Bind each approved rail to its own wallet', () => {
   campaign.allowlist.push([proof.recipient, 'voucher'])
   assert.equal(check(campaign, proof), 0)
 })
+
+test('Stop reservations for archived campaigns even if unpaused', () => {
+  const { campaign, proof } = reward()
+  campaign.archived = true
+  campaign.paused = false
+  assert.equal(check(campaign, proof), 1)
+  assert.throws(() => reserve(campaign, proof))
+})

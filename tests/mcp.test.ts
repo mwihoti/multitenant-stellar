@@ -72,3 +72,13 @@ test('Require an active approval before allowing MCP settlement', async (t) => {
   await assert.rejects(call('settle_reward', request))
   assert.deepEqual(db.read('events'), before)
 })
+
+test('Keep repeated policy queries free of reservation side effects', async (t) => {
+  const { db, call, pending } = await setup(t)
+  pending()
+  const before = db.read('events')
+  for (let attempt = 0; attempt < 2; attempt++) {
+    assert.deepEqual(await call('policy', request), { code: 0, campaign: before.campaigns[0] })
+  }
+  assert.deepEqual(db.read('events'), before)
+})

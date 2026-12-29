@@ -61,3 +61,11 @@ test('Disable caching of workspace state containing receipts', async (t) => {
   assert.equal(r.headers.get('cache-control'), 'no-store')
   assert.equal((await r.json()).id, 'events')
 })
+
+test('Reject malformed JSON without mutating the proof queue', async (t) => {
+  const { db, request } = client(t)
+  const before = db.read('retail')
+  const r = await request('/api/proofs', '{"name":')
+  assert.equal(r.status, 400)
+  assert.deepEqual(db.read('retail'), before)
+})

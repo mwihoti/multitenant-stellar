@@ -25,3 +25,11 @@ test('Reject a lifetime overrun without changing either counter', () => {
   assert.throws(() => reserve(campaign, proof), /budget exhausted/)
   assert.deepEqual(campaign, original)
 })
+
+test('Keep the per-payment ceiling inclusive at seven decimal places', () => {
+  const { campaign, proof } = reward()
+  proof.amountUsdc = campaign.perTxCap
+  assert.equal(check(campaign, proof), 0)
+  proof.amountUsdc = usdc(units(proof.amountUsdc) + 1)
+  assert.equal(check(campaign, proof), 3)
+})

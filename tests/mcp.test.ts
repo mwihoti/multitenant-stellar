@@ -82,3 +82,14 @@ test('Keep repeated policy queries free of reservation side effects', async (t) 
   }
   assert.deepEqual(db.read('events'), before)
 })
+
+test('Reevaluate allowlist changes before MCP reservation', async (t) => {
+  const { db, call, pending } = await setup(t)
+  pending()
+  await call('policy', request)
+  db.change('events', (s) => {
+    s.campaigns[0].allowlist.shift()
+  })
+  assert.deepEqual(await call('settle_reward', request), { code: 2 })
+  assert.equal(db.read('events').campaigns[0].today, '25')
+})

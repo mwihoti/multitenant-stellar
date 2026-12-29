@@ -1,0 +1,34 @@
+import { test, type TestContext } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { Store } from '../apps/api/store.ts'
+import { seed } from '../apps/api/seed.ts'
+import { approve } from '../apps/api/approvals.ts'
+
+const decision = { approvalId: 'order-98', proofId: 'proof-0', decision: 'approve' }
+function fixture(t: TestContext) {
+  const db = new Store(':memory:', seed(true))
+  t.after(() => db.db.close())
+  return db
+}
+
+test('Preserve approvals across SQLite reopen and reseeding', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'relay-restart-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const path = join(dir, 'example.sqlite')
+  const first = new Store(path, seed(true))
+  const saved = first.change('retail', (s) => approve(s, decision))
+  first.db.close()
+  const reopened = new Store(path, seed(true))
+  try {
+    assert.deepEqual(
+      reopened.change('retail', (s) => approve(s, decision)),
+      saved,
+    )
+    assert.equal(reopened.read('retail').events.length, 6)
+  } finally {
+    reopened.db.close()
+  }
+})

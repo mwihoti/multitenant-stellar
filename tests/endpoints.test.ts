@@ -122,3 +122,16 @@ test('Derive the payment offer from stored proof data despite request overrides'
   assert.equal(offer.payTo, db.read('retail').proofs[0].recipient)
   assert.equal(db.read('retail').events[0].status, 'RESERVED')
 })
+
+test('Allow only one signed claim to reach the payment middleware', async (t) => {
+  const { db, request, prepare } = client(t)
+  prepare()
+  const attempt = () =>
+    request(execute, { tenant: 'retail', approvalId: 'sale' }, 'POST', {
+      Authorization: 'Bearer worker',
+      'Payment-Signature': 'invalid',
+    })
+  assert.equal((await attempt()).status, 402)
+  assert.equal((await attempt()).status, 404)
+  assert.equal(db.read('retail').events[0].status, 'PAYING')
+})

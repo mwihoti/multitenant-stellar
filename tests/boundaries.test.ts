@@ -67,3 +67,13 @@ test('Apply fractional rewards without accumulating rounding errors', () => {
   assert.equal(campaign.spent, '378.0000100')
   assert.equal(campaign.today, '28.0000100')
 })
+
+test('Prioritize a campaign pause over other denial reasons', () => {
+  const { campaign, proof } = reward()
+  campaign.paused = true
+  campaign.allowlist = []
+  campaign.today = campaign.dailyCap
+  assert.equal(check(campaign, proof), 1)
+  campaign.paused = false
+  assert.equal(check(campaign, proof), 2)
+})

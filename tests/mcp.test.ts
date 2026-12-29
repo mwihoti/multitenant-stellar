@@ -103,3 +103,13 @@ test('Stop a replayed MCP reservation after the first debit', async (t) => {
   assert.equal(after.campaigns[0].today, '40.0000000')
   assert.equal(after.events[0].status, 'RESERVED')
 })
+
+test('Prevent reservation of rejected proofs despite a stale job state', async (t) => {
+  const { db, call, pending } = await setup(t)
+  pending()
+  db.change('events', (s) => {
+    s.events[0].decision = 'reject'
+  })
+  await assert.rejects(call('settle_reward', request))
+  assert.equal(db.read('events').campaigns[0].spent, '375')
+})

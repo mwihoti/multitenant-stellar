@@ -62,3 +62,12 @@ test('Reject empty oversized and malformed wallet lists', () => {
     assert.equal(campaignInput.safeParse({ ...campaign, allowlist }).success, false)
   }
 })
+
+test('Reject private key shaped strings as recipient addresses', () => {
+  const secret = 'S' + 'A'.repeat(55)
+  assert.equal(proofInput.safeParse({ ...proof, recipient: secret }).success, false)
+  assert.equal(
+    campaignInput.safeParse({ ...campaign, allowlist: [[secret, 'stellar']] }).success,
+    false,
+  )
+})

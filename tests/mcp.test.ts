@@ -50,3 +50,10 @@ test('Keep archived policies unavailable to MCP clients', async (t) => {
   await assert.rejects(call('read', scope))
   await assert.rejects(call('fund', { ...scope, amountUsdc: '1' }))
 })
+
+test('Prevent MCP budget overflow before persisting a top up', async (t) => {
+  const { db, call } = await setup(t)
+  const before = db.read('events').campaigns[0]
+  await assert.rejects(call('fund', { ...scope, amountUsdc: '99999999' }))
+  assert.deepEqual(db.read('events').campaigns[0], before)
+})

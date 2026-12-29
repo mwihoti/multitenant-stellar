@@ -113,3 +113,15 @@ test('Preserve the daily counter on a backward clock jump', (t) => {
   assert.equal(c.today, '25')
   assert.equal(c.spent, '375')
 })
+
+test('Keep a rejected proof terminal across conflicting decisions', (t) => {
+  const db = fixture(t)
+  const rejected = { ...decision, decision: 'reject' }
+  const result = db.change('retail', (s) => approve(s, rejected))
+  assert.throws(() => db.change('retail', (s) => approve(s, decision)), /already in use/)
+  assert.deepEqual(
+    db.change('retail', (s) => approve(s, rejected)),
+    result,
+  )
+  assert.equal(result.status, 'REJECTED')
+})

@@ -77,3 +77,20 @@ test('Fail closed on unknown policy result codes', async (t) => {
   assert.equal(event().status, 'POLICY_BLOCKED')
   assert.deepEqual(calls, ['policy'])
 })
+
+test('Honor a cap denial returned during reservation', async (t) => {
+  const { store, event } = queue(t)
+  let payments = 0
+  await worker(
+    store,
+    async (name) =>
+      name === 'policy' ? { code: 0, campaign: store.read('retail').campaigns[0] } : { code: 4 },
+    async () => {
+      payments++
+      return { externalRef: 'unexpected' }
+    },
+  )()
+  assert.equal(event().status, 'POLICY_BLOCKED')
+  assert.match(event().reason!, /Daily cap/)
+  assert.equal(payments, 0)
+})

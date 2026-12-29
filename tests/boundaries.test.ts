@@ -59,3 +59,11 @@ test('Refuse stale and future policy days during preflight', () => {
     assert.equal(check(campaign, proof), 4)
   }
 })
+
+test('Apply fractional rewards without accumulating rounding errors', () => {
+  const { campaign, proof } = reward()
+  proof.amountUsdc = '0.0300001'
+  for (let n = 0; n < 100; n++) reserve(campaign, proof)
+  assert.equal(campaign.spent, '378.0000100')
+  assert.equal(campaign.today, '28.0000100')
+})

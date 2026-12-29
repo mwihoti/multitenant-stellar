@@ -80,3 +80,11 @@ test('Assign fresh IDs and timestamps to submitted proofs', async (t) => {
   assert.ok(saved.created > 0)
   assert.equal(db.read('retail').proofs[0].id, saved.id)
 })
+
+test('Prevent proof submission against a missing campaign', async (t) => {
+  const { db, request } = client(t)
+  const before = db.read('retail').proofs
+  const r = await request('/api/proofs', { ...before[0], campaignId: 'gone' })
+  assert.equal(r.status, 404)
+  assert.deepEqual(db.read('retail').proofs, before)
+})

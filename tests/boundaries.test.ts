@@ -50,3 +50,12 @@ test('Stop reservations for archived campaigns even if unpaused', () => {
   assert.equal(check(campaign, proof), 1)
   assert.throws(() => reserve(campaign, proof))
 })
+
+test('Refuse stale and future policy days during preflight', () => {
+  const { campaign, proof } = reward()
+  const current = campaign.day
+  for (const offset of [-1, 1]) {
+    campaign.day = current + offset
+    assert.equal(check(campaign, proof), 4)
+  }
+})

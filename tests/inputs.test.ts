@@ -71,3 +71,11 @@ test('Reject private key shaped strings as recipient addresses', () => {
     false,
   )
 })
+
+test('Accept portable approval keys and reject ambiguous identifiers', () => {
+  const input = { decision: 'approve', proofId: proof.id, approvalId: 'order_12-34' }
+  assert.deepEqual(approvalInput.parse(input), input)
+  for (const approvalId of ['', ' 123', 'a/b', 'a'.repeat(81)]) {
+    assert.equal(approvalInput.safeParse({ ...input, approvalId }).success, false)
+  }
+})

@@ -1,0 +1,37 @@
+import { test, type TestContext } from 'node:test'
+import assert from 'node:assert/strict'
+import { seed } from '../apps/api/seed.ts'
+import { Store } from '../apps/api/store.ts'
+import { approve } from '../apps/api/approvals.ts'
+import { connect } from '../apps/agent/mcp.ts'
+import { guardrail } from '../apps/mcp-guardrail/server.ts'
+
+const scope = { tenant: 'events', campaignId: 'program-0' }
+const request = { tenant: 'events', approvalId: 'review-77' }
+async function setup(t: TestContext) {
+  const db = new Store(':memory:', seed(true))
+  const mcp = await connect(guardrail(db))
+  t.after(async () => {
+    await mcp.close()
+    db.db.close()
+  })
+  const pending = () =>
+    db.change('events', (s) => {
+      const e = approve(s, {
+        approvalId: request.approvalId,
+        proofId: 'proof-0',
+        decision: 'approve',
+      })
+      e.status = 'CHECKING'
+    })
+  return { db, call: mcp.call, pending }
+}
+
+test('Scope MCP pause commands to a single workspace', async (t) => {
+  const { db, call } = await setup(t)
+  await call('pause', { ...scope, paused: true })
+  assert.equal(db.read('events').campaigns[0].paused, true)
+  assert.equal(db.read('retail').campaigns[0].paused, false)
+  await call('pause', { ...scope, paused: false })
+  assert.equal(db.read('events').campaigns[0].paused, false)
+})

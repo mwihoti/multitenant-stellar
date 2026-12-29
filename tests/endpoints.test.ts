@@ -69,3 +69,14 @@ test('Reject malformed JSON without mutating the proof queue', async (t) => {
   assert.equal(r.status, 400)
   assert.deepEqual(db.read('retail'), before)
 })
+
+test('Assign fresh IDs and timestamps to submitted proofs', async (t) => {
+  const { db, request } = client(t)
+  const example = db.read('retail').proofs[0]
+  const r = await request('/api/proofs', { ...example, created: 0 })
+  assert.equal(r.status, 201)
+  const saved = await r.json()
+  assert.notEqual(saved.id, example.id)
+  assert.ok(saved.created > 0)
+  assert.equal(db.read('retail').proofs[0].id, saved.id)
+})

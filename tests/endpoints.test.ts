@@ -88,3 +88,11 @@ test('Prevent proof submission against a missing campaign', async (t) => {
   assert.equal(r.status, 404)
   assert.deepEqual(db.read('retail').proofs, before)
 })
+
+test('Forbid editing accumulated spend through campaign updates', async (t) => {
+  const { db, request } = client(t)
+  const before = db.read('retail').campaigns[0]
+  const r = await request('/api/campaigns/' + before.id, { spent: '0', name: 'Edited' }, 'PATCH')
+  assert.equal(r.status, 400)
+  assert.deepEqual(db.read('retail').campaigns[0], before)
+})

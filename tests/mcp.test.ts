@@ -41,3 +41,12 @@ test('Refuse to coerce pause strings to booleans over MCP', async (t) => {
   await assert.rejects(call('pause', { ...scope, paused: 'false' }))
   assert.equal(db.read('events').campaigns[0].paused, false)
 })
+
+test('Keep archived policies unavailable to MCP clients', async (t) => {
+  const { db, call } = await setup(t)
+  db.change('events', (s) => {
+    s.campaigns[0].archived = true
+  })
+  await assert.rejects(call('read', scope))
+  await assert.rejects(call('fund', { ...scope, amountUsdc: '1' }))
+})

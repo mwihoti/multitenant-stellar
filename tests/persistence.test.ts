@@ -86,3 +86,13 @@ test('Isolate identical approval IDs across workspaces', (t) => {
   assert.equal(db.read('retail').events[0].status, 'QUEUED')
   assert.equal(db.read('creator').events[0].status, 'REJECTED')
 })
+
+test('Prevent changes to returned snapshots from bypassing writes', (t) => {
+  const db = fixture(t)
+  const snapshot = db.read('creator')
+  snapshot.campaigns[0].paused = true
+  snapshot.proofs.pop()
+  const original = db.read('creator')
+  assert.equal(original.campaigns[0].paused, false)
+  assert.equal(original.proofs.length, snapshot.proofs.length + 1)
+})

@@ -103,3 +103,13 @@ test('Leave the store usable after an unknown workspace write', (t) => {
   assert.equal(db.ids().length, 3)
   assert.equal(db.change('events', (s) => approve(s, decision)).status, 'QUEUED')
 })
+
+test('Preserve the daily counter on a backward clock jump', (t) => {
+  const db = fixture(t)
+  db.change('events', (s) => {
+    s.campaigns[0].day += 1
+  })
+  const c = db.read('events').campaigns[0]
+  assert.equal(c.today, '25')
+  assert.equal(c.spent, '375')
+})

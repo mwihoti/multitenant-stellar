@@ -35,3 +35,9 @@ test('Scope MCP pause commands to a single workspace', async (t) => {
   await call('pause', { ...scope, paused: false })
   assert.equal(db.read('events').campaigns[0].paused, false)
 })
+
+test('Refuse to coerce pause strings to booleans over MCP', async (t) => {
+  const { db, call } = await setup(t)
+  await assert.rejects(call('pause', { ...scope, paused: 'false' }))
+  assert.equal(db.read('events').campaigns[0].paused, false)
+})

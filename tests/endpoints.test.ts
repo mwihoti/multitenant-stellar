@@ -48,3 +48,9 @@ test('List only public workspace information during session discovery', async (t
   for (const entry of session.workspaces)
     assert.deepEqual(Object.keys(entry).sort(), ['id', 'name', 'sector'])
 })
+
+test('Reject a workspace chosen only through query parameters', async (t) => {
+  const { send } = client(t)
+  const r = await send('/api/state?tenant=retail')
+  assert.equal(r.status, 401)
+})

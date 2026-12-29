@@ -60,3 +60,20 @@ test('Reject a policy response for a different campaign before reserving', async
   assert.equal(event().status, 'POLICY_BLOCKED')
   assert.deepEqual(calls, ['policy'])
 })
+
+test('Fail closed on unknown policy result codes', async (t) => {
+  const { store, event } = queue(t)
+  const calls: string[] = []
+  await worker(
+    store,
+    async (name) => {
+      calls.push(name)
+      return { code: 6, campaign: store.read('retail').campaigns[0] }
+    },
+    async () => {
+      throw Error('unexpected payment')
+    },
+  )()
+  assert.equal(event().status, 'POLICY_BLOCKED')
+  assert.deepEqual(calls, ['policy'])
+})

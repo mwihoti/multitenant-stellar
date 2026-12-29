@@ -87,3 +87,11 @@ test('Protect both spend counters from nonpositive rewards', () => {
   assert.equal(campaign.spent, '375')
   assert.equal(campaign.today, '25')
 })
+
+test('Allow exact lifetime exhaustion only once', () => {
+  const { campaign, proof } = reward()
+  campaign.spent = '1985'
+  reserve(campaign, proof)
+  assert.equal(units(campaign.spent), units(campaign.budget))
+  assert.equal(check(campaign, proof), 5)
+})

@@ -94,3 +94,23 @@ test('Honor a cap denial returned during reservation', async (t) => {
   assert.match(event().reason!, /Daily cap/)
   assert.equal(payments, 0)
 })
+
+test('Route an ambiguous reservation timeout to review without retry', async (t) => {
+  const { store, event } = queue(t)
+  let attempts = 0
+  const drain = worker(
+    store,
+    async (name) => {
+      if (name === 'policy') return { code: 0, campaign: store.read('retail').campaigns[0] }
+      attempts++
+      throw Error('timeout')
+    },
+    async () => {
+      throw Error('unexpected payment')
+    },
+  )
+  await drain()
+  await drain()
+  assert.equal(event().status, 'REVIEW')
+  assert.equal(attempts, 1)
+})

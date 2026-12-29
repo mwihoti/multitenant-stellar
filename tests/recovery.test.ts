@@ -114,3 +114,20 @@ test('Route an ambiguous reservation timeout to review without retry', async (t)
   assert.equal(event().status, 'REVIEW')
   assert.equal(attempts, 1)
 })
+
+test('Retain reserved spend after a lost settlement receipt', async (t) => {
+  const { store, event } = queue(t)
+  const mcp = await connect(guardrail(store))
+  t.after(() => mcp.close())
+  let attempts = 0
+  const drain = worker(store, mcp.call, async () => {
+    attempts++
+    throw Error('response lost')
+  })
+  await drain()
+  recover(store)
+  await drain()
+  assert.equal(event().status, 'REVIEW')
+  assert.equal(store.read('retail').campaigns[0].today, '40.0000000')
+  assert.equal(attempts, 1)
+})

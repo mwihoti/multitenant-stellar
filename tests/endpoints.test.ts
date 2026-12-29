@@ -106,3 +106,19 @@ test('Prevent archival while paused campaigns have unresolved proofs', async (t)
   assert.equal(r.status, 409)
   assert.ok(!db.read('retail').campaigns[0].archived)
 })
+
+test('Derive the payment offer from stored proof data despite request overrides', async (t) => {
+  const { db, request, prepare } = client(t)
+  prepare()
+  const r = await request(
+    execute,
+    { tenant: 'retail', approvalId: 'sale', payTo: 'other', amountUsdc: '999' },
+    'POST',
+    { Authorization: 'Bearer worker' },
+  )
+  assert.equal(r.status, 402)
+  const [offer] = decode(r.headers.get('payment-required')!).accepts
+  assert.equal(offer.amount, '150000000')
+  assert.equal(offer.payTo, db.read('retail').proofs[0].recipient)
+  assert.equal(db.read('retail').events[0].status, 'RESERVED')
+})

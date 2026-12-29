@@ -32,3 +32,17 @@ test('Preserve approvals across SQLite reopen and reseeding', (t) => {
     reopened.db.close()
   }
 })
+
+test('Roll back partially mutated workspace rows on error', (t) => {
+  const db = fixture(t)
+  const previous = db.read('events')
+  assert.throws(
+    () =>
+      db.change('events', (s) => {
+        s.campaigns.length = 0
+        throw new Error('cancel')
+      }),
+    /cancel/,
+  )
+  assert.deepEqual(db.read('events'), previous)
+})

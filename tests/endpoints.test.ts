@@ -1,0 +1,50 @@
+import { test, type TestContext } from 'node:test'
+import assert from 'node:assert/strict'
+import { seed } from '../apps/api/seed.ts'
+import { Store } from '../apps/api/store.ts'
+import { api } from '../apps/api/app.ts'
+import { simulation } from '../apps/api/demo.ts'
+import { transport } from './http.ts'
+import { approve } from '../apps/api/approvals.ts'
+import { decode, execute } from '../apps/agent/payment.ts'
+
+function client(t: TestContext) {
+  const db = new Store(':memory:', seed(true))
+  t.after(() => db.db.close())
+  const send = transport(
+    api(
+      db,
+      async () => {
+        throw Error('offline')
+      },
+      simulation(),
+      'worker',
+      async () => {},
+    ),
+  )
+  const request = (
+    path: string,
+    body: unknown,
+    method = 'POST',
+    headers: Record<string, string> = {},
+  ) =>
+    send(path, {
+      method,
+      headers: { 'Content-Type': 'application/json', 'X-Workspace': 'retail', ...headers },
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    })
+  const prepare = () =>
+    db.change('retail', (s) => {
+      const event = approve(s, { approvalId: 'sale', proofId: 'proof-0', decision: 'approve' })
+      event.status = 'RESERVED'
+    })
+  return { db, send, request, prepare }
+}
+
+test('List only public workspace information during session discovery', async (t) => {
+  const { send } = client(t)
+  const session = await (await send('/api/session')).json()
+  assert.equal(session.workspaces.length, 3)
+  for (const entry of session.workspaces)
+    assert.deepEqual(Object.keys(entry).sort(), ['id', 'name', 'sector'])
+})

@@ -35,3 +35,11 @@ test('Quarantine all incomplete payment states after a restart', (t) => {
     assert.match(event().reason!, /Interrupted/)
   }
 })
+
+test('Keep untouched jobs and settled receipts stable during recovery', (t) => {
+  const { store } = queue(t)
+  const previous = store.read('retail').events
+  recover(store)
+  recover(store)
+  assert.deepEqual(store.read('retail').events, previous)
+})

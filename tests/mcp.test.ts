@@ -93,3 +93,13 @@ test('Reevaluate allowlist changes before MCP reservation', async (t) => {
   assert.deepEqual(await call('settle_reward', request), { code: 2 })
   assert.equal(db.read('events').campaigns[0].today, '25')
 })
+
+test('Stop a replayed MCP reservation after the first debit', async (t) => {
+  const { db, call, pending } = await setup(t)
+  pending()
+  assert.deepEqual(await call('settle_reward', request), { code: 0 })
+  await assert.rejects(call('settle_reward', request))
+  const after = db.read('events')
+  assert.equal(after.campaigns[0].today, '40.0000000')
+  assert.equal(after.events[0].status, 'RESERVED')
+})

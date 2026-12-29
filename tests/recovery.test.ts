@@ -131,3 +131,21 @@ test('Retain reserved spend after a lost settlement receipt', async (t) => {
   assert.equal(store.read('retail').campaigns[0].today, '40.0000000')
   assert.equal(attempts, 1)
 })
+
+test('Drain workspaces fairly and preserve approval order inside each queue', async (t) => {
+  const { store, enqueue } = queue(t)
+  enqueue('retail', 1)
+  enqueue('events')
+  const mcp = await connect(guardrail(store))
+  t.after(() => mcp.close())
+  const sent: string[] = []
+  await worker(store, mcp.call, async (j) => {
+    sent.push(j.tenant + '/' + j.proof.id)
+    return { externalRef: 'fixture' }
+  })()
+  assert.deepEqual(
+    sent.filter((v) => v.startsWith('retail')),
+    ['retail/proof-0', 'retail/proof-1'],
+  )
+  assert.ok(sent.indexOf('events/proof-0') >= 0 && sent.indexOf('events/proof-0') < 2)
+})

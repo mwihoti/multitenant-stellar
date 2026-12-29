@@ -54,3 +54,10 @@ test('Reject a workspace chosen only through query parameters', async (t) => {
   const r = await send('/api/state?tenant=retail')
   assert.equal(r.status, 401)
 })
+
+test('Disable caching of workspace state containing receipts', async (t) => {
+  const { send } = client(t)
+  const r = await send('/api/state', { headers: { 'X-Workspace': 'events' } })
+  assert.equal(r.headers.get('cache-control'), 'no-store')
+  assert.equal((await r.json()).id, 'events')
+})

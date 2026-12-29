@@ -57,3 +57,10 @@ test('Prevent MCP budget overflow before persisting a top up', async (t) => {
   await assert.rejects(call('fund', { ...scope, amountUsdc: '99999999' }))
   assert.deepEqual(db.read('events').campaigns[0], before)
 })
+
+test('Read updated limits without changing historical spend', async (t) => {
+  const { db, call } = await setup(t)
+  const before = db.read('events').campaigns[0]
+  await call('fund', { ...scope, amountUsdc: '1.2000001' })
+  assert.deepEqual(await call('read', scope), { ...before, budget: '2001.2000001' })
+})

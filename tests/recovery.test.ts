@@ -149,3 +149,9 @@ test('Drain workspaces fairly and preserve approval order inside each queue', as
   )
   assert.ok(sent.indexOf('events/proof-0') >= 0 && sent.indexOf('events/proof-0') < 2)
 })
+
+test('Stop the signer if the reservation disappears from the daily counter', async (t) => {
+  const { store, event } = queue(t)
+  const j = job(store.read('retail'), event())
+  await assert.rejects(beforeSignature(async () => ({ ...j.campaign, today: '0' }), j))
+})

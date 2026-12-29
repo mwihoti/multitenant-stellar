@@ -17,3 +17,11 @@ test('Allow the last available unit of daily budget', () => {
   assert.equal(campaign.today, '200.0000000')
   assert.equal(check(campaign, proof), 4)
 })
+
+test('Reject a lifetime overrun without changing either counter', () => {
+  const { campaign, proof } = reward()
+  campaign.spent = '1985.0000001'
+  const original = structuredClone(campaign)
+  assert.throws(() => reserve(campaign, proof), /budget exhausted/)
+  assert.deepEqual(campaign, original)
+})

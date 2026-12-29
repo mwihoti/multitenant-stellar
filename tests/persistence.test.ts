@@ -96,3 +96,10 @@ test('Prevent changes to returned snapshots from bypassing writes', (t) => {
   assert.equal(original.campaigns[0].paused, false)
   assert.equal(original.proofs.length, snapshot.proofs.length + 1)
 })
+
+test('Leave the store usable after an unknown workspace write', (t) => {
+  const db = fixture(t)
+  assert.throws(() => db.change('unknown', (s) => approve(s, decision)), /not found/)
+  assert.equal(db.ids().length, 3)
+  assert.equal(db.change('events', (s) => approve(s, decision)).status, 'QUEUED')
+})

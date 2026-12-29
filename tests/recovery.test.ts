@@ -155,3 +155,11 @@ test('Stop the signer if the reservation disappears from the daily counter', asy
   const j = job(store.read('retail'), event())
   await assert.rejects(beforeSignature(async () => ({ ...j.campaign, today: '0' }), j))
 })
+
+test('Check the contract binding again at signing time', async (t) => {
+  const { store, event } = queue(t)
+  const j = job(store.read('retail'), event())
+  j.campaign.contractId = 'C' + 'A'.repeat(55)
+  const swapped = { ...j.campaign, contractId: 'C' + 'B'.repeat(55) }
+  await assert.rejects(beforeSignature(async () => swapped, j))
+})

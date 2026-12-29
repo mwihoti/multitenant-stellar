@@ -46,3 +46,19 @@ test('Roll back partially mutated workspace rows on error', (t) => {
   )
   assert.deepEqual(db.read('events'), previous)
 })
+
+test('Reject async mutations without holding a transaction open', (t) => {
+  const db = fixture(t)
+  assert.throws(
+    () =>
+      db.change('creator', async (s) => {
+        s.name = 'invalid'
+      }),
+    /Async write/,
+  )
+  assert.equal(db.read('creator').name, 'Orbit Studio')
+  db.change('creator', (s) => {
+    s.name = 'Renamed'
+  })
+  assert.equal(db.read('creator').name, 'Renamed')
+})

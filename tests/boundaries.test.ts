@@ -1,0 +1,19 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { check, reserve } from '../apps/mcp-guardrail/policy.ts'
+import { seed } from '../apps/api/seed.ts'
+import { units, usdc } from '../shared/money.ts'
+
+function reward() {
+  const t = seed(true)[0]
+  return { campaign: t.campaigns[0], proof: t.proofs[0] }
+}
+
+test('Allow the last available unit of daily budget', () => {
+  const { campaign, proof } = reward()
+  campaign.today = '199.9999999'
+  proof.amountUsdc = '0.0000001'
+  reserve(campaign, proof)
+  assert.equal(campaign.today, '200.0000000')
+  assert.equal(check(campaign, proof), 4)
+})
